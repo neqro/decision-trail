@@ -1,0 +1,13 @@
+{
+  "name": "decision-trail",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@forge/api": "^8.4.0",
+    "@forge/bridge": "latest",
+    "@forge/react": "latest",
+    "@forge/resolver": "latest",
+    "react": "^18.2.0"
+  }
+}

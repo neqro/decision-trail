@@ -1,0 +1,124 @@
+# Decision Trail — Forge app for Codegeist 2026
+# Targets: Rovo agent (rovo:agent + actions), MCP (rovo:mcp), Teamwork Graph (requestTeamworkGraph)
+modules:
+  rovo:agent:
+    - key: decision-trail-agent
+      name: Decision Trail
+      description: Finds what your team already decided, why, and who decided it, with quoted evidence from Jira and Confluence.
+      prompt: resource:agent-prompt;prompt.md
+      conversationStarters:
+        - What has already been decided about this work item?
+        - Why did we choose this approach?
+        - Are there conflicting decisions on this topic?
+      actions:
+        - find-decisions
+        - decision-context
+        - record-decision
+  rovo:mcp:
+    - key: decision-trail-mcp
+      name: Decision Trail MCP
+      tools:
+        - find-decisions
+        - decision-context
+  action:
+    - key: find-decisions
+      name: Find decisions
+      function: findDecisions
+      actionVerb: GET
+      description: |
+        Searches Jira work items, comments and Confluence pages for decisions about a topic and returns
+        quoted evidence snippets with source links, authors and dates. Use it for "what did we decide about X",
+        "why did we choose X", or "is there a decision on X".
+      inputs:
+        topic:
+          title: Topic
+          type: string
+          required: true
+          description: The subject of the decision, in a few keywords (e.g. "auth provider", "postgres vs dynamo").
+        issueKey:
+          title: Work item key
+          type: string
+          required: false
+          description: Optional Jira key to scope the search to one work item and its links. Empty uses the open work item.
+    - key: decision-context
+      name: Decision context
+      function: decisionContext
+      actionVerb: GET
+      description: |
+        For one Jira work item, returns the people involved (assignee, reporter, recent commenters), their teams and
+        linked goals from Teamwork Graph, plus any decisions already recorded on it. Use it for "who decided this",
+        "who should I ask", or "what is the context of this item".
+      inputs:
+        issueKey:
+          title: Work item key
+          type: string
+          required: false
+          description: Jira key such as DT-12. Empty uses the open work item.
+    - key: record-decision
+      name: Record decision
+      function: recordDecision
+      actionVerb: UPDATE
+      description: |
+        Saves a confirmed decision on a Jira work item (statement, rationale, evidence links, decided by) so it shows
+        in the Decision Trail panel and is found next time. Only call after the user confirms the wording.
+      inputs:
+        issueKey:
+          title: Work item key
+          type: string
+          required: false
+          description: Jira key. Empty uses the open work item.
+        statement:
+          title: Decision
+          type: string
+          required: true
+          description: One sentence stating what was decided.
+        rationale:
+          title: Rationale
+          type: string
+          required: false
+          description: Why, in one or two sentences, taken from the evidence.
+        evidenceUrls:
+          title: Evidence links
+          type: string
+          required: false
+          description: Comma-separated source URLs returned by find-decisions.
+  jira:issuePanel:
+    - key: decision-trail-panel
+      title: Decision Trail
+      icon: resource:static;icon.svg
+      render: native
+      resource: panel
+      resolver:
+        function: panelResolver
+  function:
+    - key: findDecisions
+      handler: index.findDecisions
+    - key: decisionContext
+      handler: index.decisionContext
+    - key: recordDecision
+      handler: index.recordDecision
+    - key: panelResolver
+      handler: panel.handler
+resources:
+  - key: agent-prompt
+    path: prompts
+  - key: panel
+    path: src/frontend/panel.jsx
+  - key: static
+    path: static
+permissions:
+  scopes:
+    - read:jira-work
+    - read:jira-user
+    - write:jira-work
+    - read:confluence-content.summary
+    - search:confluence
+    - read:graph:issue:jira
+    - read:graph:issue-comment:jira
+    - read:graph:user:atlassian
+    - read:graph:team:atlassian
+    - read:graph:goal:atlassian
+app:
+  runtime:
+    name: nodejs22.x
+  id: ari:cloud:ecosystem::app/REPLACE_WITH_FORGE_CREATE_ID
