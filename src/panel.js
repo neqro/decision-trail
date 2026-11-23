@@ -1,5 +1,5 @@
 import Resolver from "@forge/resolver";
-import { storage } from "@forge/api";
+import { kvs as storage } from "@forge/kvs";
 const resolver = new Resolver();
 resolver.define("getDecisions", async ({ context }) => {
   const key = context?.extension?.issue?.key;

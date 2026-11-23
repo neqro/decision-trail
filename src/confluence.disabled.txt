@@ -1,0 +1,19 @@
+// Confluence search, disabled until the site has Confluence and the app is installed there.
+// Re-enable: restore into src/index.js and add scopes read:confluence-content.summary, search:confluence.
+async function searchConfluence(topic, notes) {
+  const cql = `type = page AND text ~ "${topic.replace(/"/g, "")}" ORDER BY lastmodified DESC`;
+  const res = await api.asUser().requestConfluence(route`/wiki/rest/api/search?cql=${cql}&limit=8&expand=content.body.view,content.version`);
+  if (!res.ok) { notes.push(`confluence search failed (${res.status})`); return []; }
+  const { results = [] } = await res.json();
+  const out = [];
+  for (const r of results) {
+    const c = r.content || {};
+    const text = htmlToText(c.body?.view?.value || r.excerpt || "");
+    out.push(...extractEvidence(text, topic, {
+      sourceType: "confluence", title: c.title || r.title, url: r.url || c._links?.webui,
+      author: c.version?.by?.displayName || null, date: c.version?.when || r.lastModified,
+    }));
+  }
+  return out;
+}
+

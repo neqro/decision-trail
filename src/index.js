@@ -1,4 +1,5 @@
-import api, { route, storage } from "@forge/api";
+import api, { route } from "@forge/api";
+import { kvs as storage } from "@forge/kvs";
 import { twgAll, Q, userAri, workItemAri } from "./twg.js";
 import { adfToText, htmlToText, extractEvidence } from "./evidence.js";
 
@@ -21,21 +22,10 @@ async function searchJira(topic, issueKey, notes) {
   return out;
 }
 
+// Confluence search is off until the demo site has Confluence (see src/confluence.disabled.txt).
 async function searchConfluence(topic, notes) {
-  const cql = `type = page AND text ~ "${topic.replace(/"/g, "")}" ORDER BY lastmodified DESC`;
-  const res = await api.asUser().requestConfluence(route`/wiki/rest/api/search?cql=${cql}&limit=8&expand=content.body.view,content.version`);
-  if (!res.ok) { notes.push(`confluence search failed (${res.status})`); return []; }
-  const { results = [] } = await res.json();
-  const out = [];
-  for (const r of results) {
-    const c = r.content || {};
-    const text = htmlToText(c.body?.view?.value || r.excerpt || "");
-    out.push(...extractEvidence(text, topic, {
-      sourceType: "confluence", title: c.title || r.title, url: r.url || c._links?.webui,
-      author: c.version?.by?.displayName || null, date: c.version?.when || r.lastModified,
-    }));
-  }
-  return out;
+  notes.push("confluence search disabled");
+  return [];
 }
 
 export async function findDecisions(payload) {
