@@ -1,6 +1,8 @@
 # Seeds the KAN demo project with realistic decision threads for Decision Trail demos.
 import json, subprocess, sys
-BASE="https://neqro-dev.atlassian.net/rest/api/3"
+import os
+BASE=os.environ.get("JIRA_BASE","https://neqro-dev.atlassian.net")+"/rest/api/3"
+PROJECT=os.environ.get("JIRA_PROJECT","KAN")
 def adf(t): return {"type":"doc","version":1,"content":[{"type":"paragraph","content":[{"type":"text","text":p}]} for p in t.split("\n\n")]}
 def call(method, path, body):
     r=subprocess.run(["curl","-s","-X",method,"-H","Content-Type: application/json",BASE+path,"-d",json.dumps(body)],capture_output=True,text=True)
@@ -29,7 +31,7 @@ ISSUES=[
    "Approved by the API council. Exceptions require a VP sign-off."]),
 ]
 for typ,summary,desc,comments in ISSUES:
-    r=call("POST","/issue",{"fields":{"project":{"key":"KAN"},"issuetype":{"name":typ},"summary":summary,"description":adf(desc),"labels":["decision-trail-demo"]}})
+    r=call("POST","/issue",{"fields":{"project":{"key":PROJECT},"issuetype":{"name":typ},"summary":summary,"description":adf(desc),"labels":["decision-trail-demo"]}})
     key=r.get("key"); print(key or r); 
     if not key: continue
     for c in comments: call("POST",f"/issue/{key}/comment",{"body":adf(c)})
