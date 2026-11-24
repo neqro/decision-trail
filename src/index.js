@@ -61,7 +61,7 @@ export async function decisionContext(payload) {
   const notes = [];
   const key = keyOf(payload);
   if (!key) return { error: "Which work item? Give me a key such as DT-12." };
-  const res = await api.asUser().requestJira(route`/rest/api/3/issue/${key}?fields=summary,assignee,reporter,status`);
+  const res = await api.asUser().requestJira(route`/rest/api/3/issue/${key}?fields=summary,assignee,reporter,status,comment`);
   if (!res.ok) return { error: `Could not read ${key} (${res.status}).` };
   const issue = await res.json();
   const ari = workItemAri(payload?.context?.cloudId, issue.id);
@@ -71,10 +71,15 @@ export async function decisionContext(payload) {
   ]);
   if (!comments.ok) notes.push(`comments could not be read: ${comments.error}`);
   if (!goals.ok) notes.push(`goals could not be read: ${goals.error}`);
+  // Fall back to Jira REST comments when Teamwork Graph returns nothing, so the answer never loses participants.
+  const commentAuthors = comments.nodes.length
+    ? comments.nodes.map((c) => ({ name: c.author?.name, accountId: c.author?.accountId }))
+    : (issue.fields.comment?.comments || []).map((c) => ({ name: c.author?.displayName, accountId: c.author?.accountId }));
+  const participantsSource = comments.nodes.length ? "teamwork-graph" : "jira-rest";
   const people = new Map();
-  for (const c of comments.nodes) {
-    const n = c.author?.name || "unknown";
-    const row = people.get(n) || { name: n, accountId: c.author?.accountId, comments: 0 };
+  for (const a of commentAuthors) {
+    const n = a.name || "unknown";
+    const row = people.get(n) || { name: n, accountId: a.accountId, comments: 0 };
     row.comments++; people.set(n, row);
   }
   const assignee = issue.fields.assignee;
@@ -84,7 +89,9 @@ export async function decisionContext(payload) {
     if (!t.ok) notes.push(`teams could not be read: ${t.error}`);
     assigneeTeams = t.nodes.map((x) => x.displayName);
   }
+  console.log(JSON.stringify({ fn: "decisionContext", key, twgComments: comments.nodes.length, twgGoals: goals.nodes.length, teams: assigneeTeams.length, participantsSource, notes }));
   return {
+    participantsSource,
     workItem: { key, summary: issue.fields.summary, status: issue.fields.status?.name },
     assignee: assignee ? { name: assignee.displayName, teams: assigneeTeams } : null,
     reporter: issue.fields.reporter?.displayName || null,
