@@ -89,13 +89,15 @@ export async function decisionContext(payload) {
     if (!t.ok) notes.push(`teams could not be read: ${t.error}`);
     assigneeTeams = t.nodes.map((x) => x.displayName);
   }
+  const site = await siteBase();
+  const profile = (id) => (id && site ? `${site}/jira/people/${id}` : null);
   console.log(JSON.stringify({ fn: "decisionContext", key, twgComments: comments.nodes.length, twgGoals: goals.nodes.length, teams: assigneeTeams.length, participantsSource, notes }));
   return {
     participantsSource,
     workItem: { key, summary: issue.fields.summary, status: issue.fields.status?.name },
-    assignee: assignee ? { name: assignee.displayName, teams: assigneeTeams } : null,
+    assignee: assignee ? { name: assignee.displayName, teams: assigneeTeams, profileUrl: profile(assignee.accountId) } : null,
     reporter: issue.fields.reporter?.displayName || null,
-    participants: [...people.values()].sort((a, b) => b.comments - a.comments),
+    participants: [...people.values()].map((p) => ({ ...p, profileUrl: profile(p.accountId) })).sort((a, b) => b.comments - a.comments),
     goals: goals.nodes.map((g) => ({ name: g.name, url: g.url })),
     recordedDecisions: (await storage.get(`decisions:${key}`)) || [],
     notes,
