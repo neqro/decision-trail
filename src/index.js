@@ -104,6 +104,20 @@ export async function decisionContext(payload) {
   };
 }
 
+// Shared with the issue panel: grouped decisions found in one work item and its links.
+export async function scanWorkItem(issueKey, topic) {
+  const notes = [];
+  const evidence = await searchJira(topic, issueKey, notes);
+  return { decisions: groupDecisions(evidence), notes };
+}
+
+export async function saveDecision(key, entry) {
+  const list = (await storage.get(`decisions:${key}`)) || [];
+  list.unshift(entry);
+  await storage.set(`decisions:${key}`, list.slice(0, 50));
+  return list.length;
+}
+
 export async function recordDecision(payload) {
   const key = keyOf(payload);
   const statement = String(payload?.statement || "").trim();
@@ -116,8 +130,6 @@ export async function recordDecision(payload) {
     recordedBy: payload?.context?.accountId || null,
     recordedAt: new Date().toISOString(),
   };
-  const list = (await storage.get(`decisions:${key}`)) || [];
-  list.unshift(entry);
-  await storage.set(`decisions:${key}`, list.slice(0, 50));
-  return { saved: true, workItem: key, decision: entry, total: list.length };
+  const total = await saveDecision(key, entry);
+  return { saved: true, workItem: key, decision: entry, total };
 }
