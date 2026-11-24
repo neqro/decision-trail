@@ -6,14 +6,27 @@ import { adfToText, htmlToText, extractEvidence } from "./evidence.js";
 const keyOf = (p) => String(p?.issueKey || p?.context?.jira?.issueKey || "").trim().toUpperCase();
 const MAX_RESULTS = 12;
 
+// Site base URL (e.g. https://acme.atlassian.net) so evidence links open from Rovo chat, not only inside Jira.
+let baseCache = null;
+async function siteBase() {
+  if (baseCache) return baseCache;
+  try {
+    const r = await api.asApp().requestJira(route`/rest/api/3/serverInfo`);
+    if (r.ok) baseCache = String((await r.json()).baseUrl || "").replace(/\/$/, "");
+  } catch (e) { /* fall back to relative links */ }
+  return baseCache || "";
+}
+const absUrl = (base, u) => (u && u.startsWith("/") && base ? base + u : u);
+
 async function searchJira(topic, issueKey, notes) {
   const jql = issueKey ? `key = "${issueKey}" OR issue in linkedIssues("${issueKey}")` : `text ~ "${topic.replace(/"/g, "")}" ORDER BY updated DESC`;
   const res = await api.asUser().requestJira(route`/rest/api/3/search/jql?jql=${jql}&maxResults=10&fields=summary,description,comment,updated`);
   if (!res.ok) { notes.push(`jira search failed (${res.status})`); return []; }
   const { issues = [] } = await res.json();
+  const site = await siteBase();
   const out = [];
   for (const i of issues) {
-    const base = { sourceType: "jira", key: i.key, title: i.fields.summary, url: `/browse/${i.key}` };
+    const base = { sourceType: "jira", key: i.key, title: i.fields.summary, url: `${site}/browse/${i.key}` };
     out.push(...extractEvidence(adfToText(i.fields.description), topic, { ...base, author: null, date: i.fields.updated }));
     for (const c of i.fields.comment?.comments || []) {
       out.push(...extractEvidence(adfToText(c.body), topic, { ...base, author: c.author?.displayName, date: c.created }));
@@ -83,10 +96,11 @@ export async function recordDecision(payload) {
   const key = keyOf(payload);
   const statement = String(payload?.statement || "").trim();
   if (!key || !statement) return { error: "I need a work item key and the decision statement." };
+  const site = await siteBase();
   const entry = {
     statement,
     rationale: payload?.rationale || null,
-    evidenceUrls: String(payload?.evidenceUrls || "").split(",").map((s) => s.trim()).filter(Boolean),
+    evidenceUrls: String(payload?.evidenceUrls || "").split(",").map((s) => absUrl(site, s.trim())).filter(Boolean),
     recordedBy: payload?.context?.accountId || null,
     recordedAt: new Date().toISOString(),
   };

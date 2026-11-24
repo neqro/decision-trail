@@ -14,7 +14,7 @@ const App = () => {
           <Heading size="small">{d.statement}</Heading>
           {d.rationale && <Text>{d.rationale}</Text>}
           <Lozenge appearance="success">{new Date(d.recordedAt).toLocaleDateString()}</Lozenge>
-          {d.evidenceUrls.map((u) => <Link key={u} href={u}>{u}</Link>)}
+          {d.evidenceUrls.map((u) => <Link key={u} href={u}>{u.split("/").pop() || u}</Link>)}
         </Stack>
       ))}
     </Stack>
