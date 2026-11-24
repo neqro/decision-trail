@@ -1,7 +1,7 @@
 import api, { route } from "@forge/api";
 import { kvs as storage } from "@forge/kvs";
 import { twgAll, Q, userAri, workItemAri } from "./twg.js";
-import { adfToText, htmlToText, extractEvidence } from "./evidence.js";
+import { adfToText, htmlToText, extractEvidence, groupDecisions } from "./evidence.js";
 
 const keyOf = (p) => String(p?.issueKey || p?.context?.jira?.issueKey || "").trim().toUpperCase();
 const MAX_RESULTS = 12;
@@ -51,7 +51,10 @@ export async function findDecisions(payload) {
   const evidence = [...jira, ...conf]
     .sort((a, b) => b.score - a.score || String(b.date).localeCompare(String(a.date)))
     .slice(0, MAX_RESULTS);
-  return { topic, recordedDecisions: recorded, evidence, notes };
+  const decisions = groupDecisions([...jira, ...conf]);
+  const grouped = new Set(decisions.flatMap((d) => [d.statement, ...d.supporting.map((x) => x.quote), ...d.earlierStatements.map((x) => x.quote)]));
+  const otherEvidence = evidence.filter((e) => !grouped.has(e.quote));
+  return { topic, recordedDecisions: recorded, decisions, otherEvidence, notes };
 }
 
 export async function decisionContext(payload) {
