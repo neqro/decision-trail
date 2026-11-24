@@ -1,6 +1,6 @@
 import api, { route } from "@forge/api";
 import { kvs as storage } from "@forge/kvs";
-import { twgAll, Q, userAri, workItemAri } from "./twg.js";
+import { twgAll, Q, userAri, workItemAri, OUT_OF_ORG } from "./twg.js";
 import { adfToText, htmlToText, extractEvidence, groupDecisions } from "./evidence.js";
 
 const keyOf = (p) => String(p?.issueKey || p?.context?.jira?.issueKey || "").trim().toUpperCase();
@@ -83,8 +83,11 @@ export async function decisionContext(payload) {
     twgAll("workItemComments", Q.workItemComments, { id: ari, since: "P180D" }, "jiraWorkItemComments"),
     twgAll("workItemGoals", Q.workItemGoals, { id: ari }, "jiraWorkItemGoals"),
   ]);
-  if (!comments.ok) notes.push(`comments could not be read: ${comments.error}`);
-  if (!goals.ok) notes.push(`goals could not be read: ${goals.error}`);
+  // Out-of-organization refusals are expected (the REST fallback still gives participants), so log them instead of
+  // warning the user that the answer is incomplete.
+  const unavailable = [];
+  const soft = (what, r) => { if (r.ok) return; (OUT_OF_ORG.test(r.error) ? unavailable : notes).push(`${what} could not be read: ${r.error}`); };
+  soft("comments", comments); soft("goals", goals);
   // Fall back to Jira REST comments when Teamwork Graph returns nothing, so the answer never loses participants.
   const commentAuthors = comments.nodes.length
     ? comments.nodes.map((c) => ({ name: c.author?.name, accountId: c.author?.accountId }))
@@ -114,7 +117,7 @@ export async function decisionContext(payload) {
         }
         const cached = await storage.get(ck);
         if (cached?.names) return cached.names;
-        notes.push(`teams could not be read: ${t.error}`);
+        (OUT_OF_ORG.test(t.error) ? unavailable : notes).push(`teams could not be read: ${t.error}`);
         return [];
       }));
     }
@@ -133,7 +136,7 @@ export async function decisionContext(payload) {
     Promise.all(topParticipants.map(async (p) => ({ name: p.name, comments: p.comments, teams: await teamsOf(p.accountId), profileUrl: profile(p.accountId) }))),
   ]);
   const uniqNotes = [...new Set(notes)];
-  console.log(JSON.stringify({ fn: "decisionContext", key, ctxCloudId: Boolean(payload?.context?.cloudId), cloudId: Boolean(cloudId), twgComments: comments.nodes.length, twgGoals: goals.nodes.length, decisions: decisions.length, teamLookups: teamCache.size, participantsSource, notes: uniqNotes }));
+  console.log(JSON.stringify({ fn: "decisionContext", key, ctxCloudId: Boolean(payload?.context?.cloudId), cloudId: Boolean(cloudId), twgComments: comments.nodes.length, twgGoals: goals.nodes.length, decisions: decisions.length, teamLookups: teamCache.size, participantsSource, notes: uniqNotes, unavailable: [...new Set(unavailable)] }));
   return {
     participantsSource,
     workItem: { key, summary: issue.fields.summary, status: issue.fields.status?.name, url: site ? `${site}/browse/${key}` : null },
