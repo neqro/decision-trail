@@ -16,6 +16,19 @@ async function siteBase() {
   } catch (e) { /* fall back to relative links */ }
   return baseCache || "";
 }
+// Cloud id for Teamwork Graph ARIs: from the invocation context, else from the site itself
+// (Rovo chat outside a work item may not carry it, and a wrong id gives "not permitted to query this organization").
+let cloudIdCache = null;
+async function cloudIdOf(payload) {
+  const fromCtx = payload?.context?.cloudId;
+  if (fromCtx) return fromCtx;
+  if (cloudIdCache) return cloudIdCache;
+  try {
+    const r = await api.asApp().requestJira(route`/_edge/tenant_info`);
+    if (r.ok) cloudIdCache = (await r.json()).cloudId || null;
+  } catch (e) { /* leave empty */ }
+  return cloudIdCache;
+}
 const absUrl = (base, u) => (u && u.startsWith("/") && base ? base + u : u);
 
 async function searchJira(topic, issueKey, notes) {
@@ -64,7 +77,8 @@ export async function decisionContext(payload) {
   const res = await api.asUser().requestJira(route`/rest/api/3/issue/${key}?fields=summary,assignee,reporter,status,comment`);
   if (!res.ok) return { error: `Could not read ${key} (${res.status}).` };
   const issue = await res.json();
-  const ari = workItemAri(payload?.context?.cloudId, issue.id);
+  const cloudId = await cloudIdOf(payload);
+  const ari = workItemAri(cloudId, issue.id);
   const [comments, goals] = await Promise.all([
     twgAll("workItemComments", Q.workItemComments, { id: ari, since: "P180D" }, "jiraWorkItemComments"),
     twgAll("workItemGoals", Q.workItemGoals, { id: ari }, "jiraWorkItemGoals"),
@@ -110,7 +124,7 @@ export async function decisionContext(payload) {
     Promise.all(topParticipants.map(async (p) => ({ name: p.name, comments: p.comments, teams: await teamsOf(p.accountId), profileUrl: profile(p.accountId) }))),
   ]);
   const uniqNotes = [...new Set(notes)];
-  console.log(JSON.stringify({ fn: "decisionContext", key, twgComments: comments.nodes.length, twgGoals: goals.nodes.length, decisions: decisions.length, teamLookups: teamCache.size, participantsSource, notes: uniqNotes }));
+  console.log(JSON.stringify({ fn: "decisionContext", key, ctxCloudId: Boolean(payload?.context?.cloudId), cloudId: Boolean(cloudId), twgComments: comments.nodes.length, twgGoals: goals.nodes.length, decisions: decisions.length, teamLookups: teamCache.size, participantsSource, notes: uniqNotes }));
   return {
     participantsSource,
     workItem: { key, summary: issue.fields.summary, status: issue.fields.status?.name, url: site ? `${site}/browse/${key}` : null },
