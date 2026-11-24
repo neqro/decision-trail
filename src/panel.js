@@ -41,4 +41,13 @@ export const handler = makeResolver({
     await saveDecision(key, entry);
     return { saved: true };
   },
+  // Undo a recorded decision (wrong pick, or superseded). Matched by recordedAt so list order changes are safe.
+  removeRecorded: async ({ payload, context }) => {
+    const key = context?.extension?.issue?.key;
+    const list = (await storage.get(`decisions:${key}`)) || [];
+    const next = list.filter((d) => d.recordedAt !== payload?.recordedAt);
+    if (next.length === list.length) return { removed: false };
+    if (next.length) await storage.set(`decisions:${key}`, next); else await storage.delete(`decisions:${key}`);
+    return { removed: true };
+  },
 });

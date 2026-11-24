@@ -7,7 +7,7 @@ const ROLE = { approval: ["success", "Approved"], rejection: ["removed", "Reject
 const label = (u) => u.split("/").pop() || u;
 const clean = (t) => (t || "").replace(/^\s*(we\s+)?decided\s*[:\-–]\s*/i, "").replace(/^\s*decision\s*[:\-–]\s*/i, "").replace(/^./, (c) => c.toUpperCase());
 
-const Recorded = ({ d }) => (
+const Recorded = ({ d, onRemove, busy }) => (
   <Stack space="space.075">
     <Inline space="space.100" alignBlock="center">
       <Lozenge appearance="success">Recorded</Lozenge>
@@ -21,6 +21,9 @@ const Recorded = ({ d }) => (
         {d.evidenceUrls.map((u) => <Link key={u} href={u}>{label(u)}</Link>)}
       </Inline>
     )}
+    <Inline>
+      <Button appearance="subtle" spacing="compact" isDisabled={busy} onClick={onRemove}>Remove</Button>
+    </Inline>
   </Stack>
 );
 
@@ -55,13 +58,14 @@ const App = () => {
   useEffect(() => { load(); }, []);
   if (!data) return <Spinner label="Looking for decisions" />;
   const record = async (d) => { setBusy(true); await invoke("recordFound", { decision: d }); await load(); setBusy(false); };
+  const remove = async (d) => { setBusy(true); await invoke("removeRecorded", { recordedAt: d.recordedAt }); await load(); setBusy(false); };
   const empty = !data.decisions.length && !data.found.length;
   return (
     <Stack space="space.300">
       {empty && <Text>No decisions on this work item yet. Ask the Decision Trail agent in Rovo chat what was decided.</Text>}
       {data.decisions.length > 0 && (
         <Stack space="space.200">
-          {data.decisions.map((d, i) => <Recorded key={i} d={d} />)}
+          {data.decisions.map((d, i) => <Recorded key={i} d={d} busy={busy} onRemove={() => remove(d)} />)}
         </Stack>
       )}
       {data.found.length > 0 && (

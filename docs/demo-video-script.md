@@ -38,7 +38,7 @@ Card: "Decision Trail — Rovo agent · MCP tools · Teamwork Graph · Jira pane
 VO: "Stop re-arguing settled questions. Decision Trail."
 
 ## Prep checklist
-- [ ] Clear recorded decision on PLAT-33511 (KVS key decisions:PLAT-33511) before take
+- [ ] On PLAT-33511 click "Remove" on the recorded card before the take so the Found state shows
 - [ ] Fresh Rovo chats for each question
 - [ ] Production deploy and install (no DEV lozenge on panel)
 - [ ] Voice-over recorded separately, no background music
