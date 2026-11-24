@@ -1,11 +1,13 @@
-# Seeds the KAN demo project with realistic decision threads for Decision Trail demos.
+# Usage: JIRA_BASE=https://<site>.atlassian.net JIRA_PROJECT=<KEY> JIRA_EMAIL=<you> JIRA_TOKEN=<api token> python3 demo/seed.py
+# Seeds the demo project with realistic decision threads for Decision Trail demos.
 import json, subprocess, sys
 import os
 BASE=os.environ.get("JIRA_BASE","https://neqro-dev.atlassian.net")+"/rest/api/3"
 PROJECT=os.environ.get("JIRA_PROJECT","KAN")
 def adf(t): return {"type":"doc","version":1,"content":[{"type":"paragraph","content":[{"type":"text","text":p}]} for p in t.split("\n\n")]}
 def call(method, path, body):
-    r=subprocess.run(["curl","-s","-X",method,"-H","Content-Type: application/json",BASE+path,"-d",json.dumps(body)],capture_output=True,text=True)
+    auth=["-u",os.environ["JIRA_EMAIL"]+":"+os.environ["JIRA_TOKEN"]] if os.environ.get("JIRA_TOKEN") else []
+    r=subprocess.run(["curl","-s",*auth,"-X",method,"-H","Content-Type: application/json",BASE+path,"-d",json.dumps(body)],capture_output=True,text=True)
     return json.loads(r.stdout or "{}")
 ISSUES=[
  ("Story","Choose payment provider for EU checkout","We need a payment provider for the EU launch. Options on the table: Stripe, Adyen and Mollie.",

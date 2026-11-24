@@ -26,7 +26,7 @@ modules:
       name: Find decisions
       function: findDecisions
       actionVerb: GET
-      description: Finds past team decisions on a topic in Jira work items and comments, returning quoted evidence with links, authors and dates. Use for "what did we decide about X" or "why did we choose X".
+      description: Finds past team decisions on a topic in Jira work items and comments. Returns each decision once with its exact quote, link, author and date, plus approvals, rejected alternatives and conflicting earlier statements.
       inputs:
         topic:
           title: Topic
