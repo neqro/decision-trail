@@ -5,6 +5,7 @@ import { invoke } from "@forge/bridge";
 const day = (d) => (d ? new Date(d).toLocaleDateString() : "");
 const ROLE = { approval: ["success", "Approved"], rejection: ["removed", "Rejected"] };
 const label = (u) => u.split("/").pop() || u;
+const clean = (t) => (t || "").replace(/^\s*(we\s+)?decided\s*[:\-–]\s*/i, "").replace(/^\s*decision\s*[:\-–]\s*/i, "").replace(/^./, (c) => c.toUpperCase());
 
 const Recorded = ({ d }) => (
   <Stack space="space.075">
@@ -12,7 +13,7 @@ const Recorded = ({ d }) => (
       <Lozenge appearance="success">Recorded</Lozenge>
       <Text size="small">{day(d.recordedAt)}{d.decidedBy ? ` · decided by ${d.decidedBy}` : ""}</Text>
     </Inline>
-    <Heading size="small">{d.statement}</Heading>
+    <Heading size="small">{clean(d.statement)}</Heading>
     {d.rationale && <Text>Why: {d.rationale}</Text>}
     {d.evidenceUrls?.length > 0 && (
       <Inline space="space.100">
@@ -29,7 +30,7 @@ const Found = ({ d, onRecord, busy }) => (
       <Lozenge appearance="inprogress">Found</Lozenge>
       <Text size="small">{d.author || "unknown"} · {day(d.date)}</Text>
     </Inline>
-    <Text><Strong>"{d.statement}"</Strong></Text>
+    <Text><Strong>{clean(d.statement)}</Strong></Text>
     {d.supporting.map((s, i) => (
       <Inline key={i} space="space.100" alignBlock="center">
         <Lozenge appearance={(ROLE[s.role] || ["default"])[0]}>{(ROLE[s.role] || ["default", s.role])[1]}</Lozenge>
