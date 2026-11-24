@@ -29,7 +29,7 @@ async function searchJira(topic, issueKey, notes) {
     const base = { sourceType: "jira", key: i.key, title: i.fields.summary, url: `${site}/browse/${i.key}` };
     out.push(...extractEvidence(adfToText(i.fields.description), topic, { ...base, author: null, date: i.fields.updated }));
     for (const c of i.fields.comment?.comments || []) {
-      out.push(...extractEvidence(adfToText(c.body), topic, { ...base, author: c.author?.displayName, date: c.created }));
+      out.push(...extractEvidence(adfToText(c.body), topic, { ...base, author: c.author?.displayName, authorId: c.author?.accountId, date: c.created }));
     }
   }
   return out;
@@ -83,24 +83,44 @@ export async function decisionContext(payload) {
     row.comments++; people.set(n, row);
   }
   const assignee = issue.fields.assignee;
-  let assigneeTeams = [];
-  if (assignee) {
-    const t = await twgAll("userTeams", Q.userTeams, { userId: userAri(assignee.accountId) }, "atlassianUserInTeams");
-    if (!t.ok) notes.push(`teams could not be read: ${t.error}`);
-    assigneeTeams = t.nodes.map((x) => x.displayName);
-  }
   const site = await siteBase();
   const profile = (id) => (id && site ? `${site}/jira/people/${id}` : null);
-  console.log(JSON.stringify({ fn: "decisionContext", key, twgComments: comments.nodes.length, twgGoals: goals.nodes.length, teams: assigneeTeams.length, participantsSource, notes }));
+  // Teams per person from Teamwork Graph, looked up once per account (assignee, decision authors, top participants).
+  const teamCache = new Map();
+  const teamsOf = (accountId) => {
+    if (!accountId) return Promise.resolve([]);
+    if (!teamCache.has(accountId)) {
+      teamCache.set(accountId, twgAll("userTeams", Q.userTeams, { userId: userAri(accountId) }, "atlassianUserInTeams").then((t) => {
+        if (!t.ok) notes.push(`teams could not be read: ${t.error}`);
+        return t.nodes.map((x) => x.displayName).slice(0, 5);
+      }));
+    }
+    return teamCache.get(accountId);
+  };
+  const scan = await scanWorkItem(key, "");
+  notes.push(...scan.notes.filter((n) => !n.startsWith("confluence")));
+  const topParticipants = [...people.values()].sort((a, b) => b.comments - a.comments).slice(0, 5);
+  const [assigneeTeams, decisions, participants] = await Promise.all([
+    assignee ? teamsOf(assignee.accountId) : [],
+    Promise.all(scan.decisions.slice(0, 5).map(async (d) => ({
+      statement: d.statement, url: d.url, date: d.date, confidence: d.confidence,
+      decidedBy: d.author ? { name: d.author, teams: await teamsOf(d.authorId), profileUrl: profile(d.authorId) } : null,
+      supporting: d.supporting, earlierStatements: d.earlierStatements,
+    }))),
+    Promise.all(topParticipants.map(async (p) => ({ name: p.name, comments: p.comments, teams: await teamsOf(p.accountId), profileUrl: profile(p.accountId) }))),
+  ]);
+  const uniqNotes = [...new Set(notes)];
+  console.log(JSON.stringify({ fn: "decisionContext", key, twgComments: comments.nodes.length, twgGoals: goals.nodes.length, decisions: decisions.length, teamLookups: teamCache.size, participantsSource, notes: uniqNotes }));
   return {
     participantsSource,
-    workItem: { key, summary: issue.fields.summary, status: issue.fields.status?.name },
+    workItem: { key, summary: issue.fields.summary, status: issue.fields.status?.name, url: site ? `${site}/browse/${key}` : null },
+    decisions,
     assignee: assignee ? { name: assignee.displayName, teams: assigneeTeams, profileUrl: profile(assignee.accountId) } : null,
     reporter: issue.fields.reporter?.displayName || null,
-    participants: [...people.values()].map((p) => ({ ...p, profileUrl: profile(p.accountId) })).sort((a, b) => b.comments - a.comments),
+    participants,
     goals: goals.nodes.map((g) => ({ name: g.name, url: g.url })),
     recordedDecisions: (await storage.get(`decisions:${key}`)) || [],
-    notes,
+    notes: uniqNotes,
   };
 }
 

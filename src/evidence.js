@@ -58,7 +58,7 @@ export function groupDecisions(evidence) {
     const supporting = items.filter((e) => e !== main && e.role !== "mention" && !older.includes(e))
       .sort((a, b) => String(a.date).localeCompare(String(b.date)));
     decisions.push({
-      statement: main.quote, key: main.key, title: main.title, url: main.url, author: main.author, date: main.date,
+      statement: main.quote, key: main.key, title: main.title, url: main.url, author: main.author, authorId: main.authorId, date: main.date,
       supporting: supporting.map(({ quote, role, author, date, url }) => ({ quote, role, author, date, url })),
       // Older outcome statements on the same item may be superseded or conflicting; the agent must show them.
       earlierStatements: older.map(({ quote, author, date, url }) => ({ quote, author, date, url })),

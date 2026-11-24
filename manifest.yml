@@ -44,7 +44,7 @@ modules:
       name: Decision context
       function: decisionContext
       actionVerb: GET
-      description: For one Jira work item, returns the people involved, their teams and linked goals from Teamwork Graph, plus decisions already recorded on it. Use for "who decided this" or "who should I ask".
+      description: For one Jira work item, returns who decided each decision (author, Teamwork Graph teams, quote, link), approvals, rejected alternatives, and people to ask with their teams and goals. Use for "who decided this" or "who should I ask".
       inputs:
         issueKey:
           title: Work item key
