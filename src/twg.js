@@ -4,7 +4,8 @@
 import api from "@forge/api";
 
 const OP_PREFIX = "neqro_";
-const TRANSIENT = /RATE_LIMIT|THROTTL|429|502|503|504/i;
+// "not permitted to query this organization" comes and goes on the same site and user, so retry it too.
+const TRANSIENT = /RATE_LIMIT|THROTTL|429|502|503|504|not permitted to query this organization/i;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export const userAri = (accountId) => `ari:cloud:identity::user/${accountId}`;

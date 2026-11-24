@@ -104,9 +104,18 @@ export async function decisionContext(payload) {
   const teamsOf = (accountId) => {
     if (!accountId) return Promise.resolve([]);
     if (!teamCache.has(accountId)) {
-      teamCache.set(accountId, twgAll("userTeams", Q.userTeams, { userId: userAri(accountId) }, "atlassianUserInTeams").then((t) => {
-        if (!t.ok) notes.push(`teams could not be read: ${t.error}`);
-        return t.nodes.map((x) => x.displayName).slice(0, 5);
+      // Keep the last good answer per person so a Teamwork Graph hiccup does not drop teams from the answer.
+      teamCache.set(accountId, twgAll("userTeams", Q.userTeams, { userId: userAri(accountId) }, "atlassianUserInTeams").then(async (t) => {
+        const ck = `teams:${accountId}`;
+        if (t.ok) {
+          const names = t.nodes.map((x) => x.displayName).slice(0, 5);
+          await storage.set(ck, { names, at: new Date().toISOString() });
+          return names;
+        }
+        const cached = await storage.get(ck);
+        if (cached?.names) return cached.names;
+        notes.push(`teams could not be read: ${t.error}`);
+        return [];
       }));
     }
     return teamCache.get(accountId);
