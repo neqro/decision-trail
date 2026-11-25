@@ -1,3 +1,6 @@
 node_modules/
 .forge/
 *.log
+demo/video/raw/
+demo/video/build/
+demo/video/*.mp4

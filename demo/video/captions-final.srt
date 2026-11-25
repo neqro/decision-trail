@@ -1,0 +1,51 @@
+1
+00:00:04,000 --> 00:00:08,500
+Every team re-argues decisions it already made.
+
+2
+00:00:08,500 --> 00:00:12,500
+The answer is buried in a comment three tickets away, and nobody remembers who decided or why.
+
+3
+00:00:12,500 --> 00:00:16,000
+Decision Trail finds it, quotes it, and tells you who to ask.
+
+4
+00:00:19,000 --> 00:00:27,000
+In Rovo, pick Decision Trail and ask: "What did we decide about the EU payment provider?"
+
+5
+00:00:27,000 --> 00:00:37,000
+Every answer is a direct quote with a link, author and date. No quote, no claim.
+
+6
+00:00:37,000 --> 00:00:46,200
+Approvals and rejected alternatives sit under the decision, so you see the reasoning, not just the outcome.
+
+7
+00:00:49,300 --> 00:01:02,000
+"Who decided this and who should I ask?"
+
+8
+00:01:02,000 --> 00:01:30,600
+Decision context comes from Teamwork Graph: the people on the work item, their teams and goals.
+
+9
+00:01:33,700 --> 00:01:41,000
+Inside Jira, the Decision Trail panel spots decisions hiding in comments.
+
+10
+00:01:41,000 --> 00:01:49,800
+One click records the decision, with its rationale and evidence, right where the work happens.
+
+11
+00:01:52,900 --> 00:02:07,000
+The same tools ship as a Forge MCP server: any Rovo agent can add Find decisions and Decision context.
+
+12
+00:02:07,000 --> 00:02:22,700
+Ask it about PLAT-33510 and it checks past decisions before proposing a change.
+
+13
+00:02:22,800 --> 00:02:28,800
+Stop re-arguing settled questions. Decision Trail.
