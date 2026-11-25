@@ -4,3 +4,4 @@
 - Installation link: see install-link.md; App ID 05ede952-88c8-44fc-8d05-d39ab5558bcc
 - Testing instructions: manual test data (Adyen/Stripe comments), panel, Rovo agent, MCP via Rovo Studio (text sent in chat 2026-11-25, card c268b8b8)
 - Gallery: docs/gallery/1-5 (3:2) with captions
+- Devpost project page: https://devpost.com/software/decision-trail-1869jy (submitted 2026-11-25 13:10)
